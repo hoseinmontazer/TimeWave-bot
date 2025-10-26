@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Request</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #f0f0f0;
+        }
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+        textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+        .hint {
+            font-size: 12px;
+            color: #666;
+            margin-top: 3px;
+        }
+        .debug {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 12px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            display: none;
+        }
+        .debug.show {
+            display: block;
+        }
+        .success {
+            text-align: center;
+            padding: 30px;
+            display: none;
+        }
+        .success.show {
+            display: block;
+        }
+        .success-icon {
+            font-size: 60px;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📝 Attendance Request</h1>
+        
+        <div id="formContainer">
+            <form id="requestForm">
+                <div class="form-group">
+                    <label>📅 Date *</label>
+                    <input type="date" id="date" required>
+                    <div class="hint">Select the date for this request</div>
+                </div>
+
+                <div class="form-group">
+                    <label>🟢 Arrival Time</label>
+                    <input type="time" id="arrival">
+                    <div class="hint">Optional - leave empty if not needed</div>
+                </div>
+
+                <div class="form-group">
+                    <label>🔴 Exit Time</label>
+                    <input type="time" id="exit">
+                    <div class="hint">Optional - leave empty if not needed</div>
+                </div>
+
+                <div class="form-group">
+                    <label>💬 Reason *</label>
+                    <textarea id="reason" required minlength="5" placeholder="Why do you need this request?"></textarea>
+                    <div class="hint">Minimum 5 characters</div>
+                </div>
+            </form>
+
+            <div class="debug" id="debug"></div>
+        </div>
+
+        <div class="success" id="success">
+            <div class="success-icon">✅</div>
+            <h2>Request Submitted!</h2>
+            <p>Your request has been sent to the bot</p>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Telegram Web App
+        const tg = window.Telegram.WebApp;
+        
+        console.log('='.repeat(60));
+        console.log('WEB APP INITIALIZED');
+        console.log('='.repeat(60));
+        console.log('Telegram WebApp:', tg);
+        console.log('Version:', tg.version);
+        console.log('Platform:', tg.platform);
+        console.log('='.repeat(60));
+
+        tg.expand();
+        tg.ready();
+
+        // Get form elements
+        const dateInput = document.getElementById('date');
+        const arrivalInput = document.getElementById('arrival');
+        const exitInput = document.getElementById('exit');
+        const reasonInput = document.getElementById('reason');
+        const debugDiv = document.getElementById('debug');
+        const formContainer = document.getElementById('formContainer');
+        const successDiv = document.getElementById('success');
+
+        // Set default date to today
+        const today = new Date().toISOString().split('T')[0];
+        dateInput.value = today;
+        dateInput.max = today;
+
+        // Show debug info
+        function showDebug(message) {
+            debugDiv.classList.add('show');
+            debugDiv.textContent += message + '\n';
+            console.log(message);
+        }
+
+        // Setup main button
+        tg.MainButton.setText('Submit Request');
+        tg.MainButton.show();
+        tg.MainButton.onClick(handleSubmit);
+
+        // Setup back button
+        tg.BackButton.show();
+        tg.BackButton.onClick(() => tg.close());
+
+        function handleSubmit() {
+            console.log('='.repeat(60));
+            console.log('SUBMIT BUTTON CLICKED');
+            console.log('='.repeat(60));
+
+            debugDiv.textContent = '';
+            showDebug('='.repeat(60));
+            showDebug('FORM SUBMISSION STARTED');
+            showDebug('='.repeat(60));
+
+            // Get values
+            const date = dateInput.value;
+            const arrival = arrivalInput.value;
+            const exit = exitInput.value;
+            const reason = reasonInput.value.trim();
+
+            showDebug('\nRAW VALUES:');
+            showDebug(`Date: "${date}"`);
+            showDebug(`Arrival: "${arrival}"`);
+            showDebug(`Exit: "${exit}"`);
+            showDebug(`Reason: "${reason}"`);
+
+            // Validate
+            if (!date) {
+                showDebug('\n❌ ERROR: Date is required');
+                alert('Please select a date');
+                return;
+            }
+
+            if (!arrival && !exit) {
+                showDebug('\n❌ ERROR: At least one time required');
+                alert('Please provide at least arrival or exit time');
+                return;
+            }
+
+            if (reason.length < 5) {
+                showDebug('\n❌ ERROR: Reason too short');
+                alert('Reason must be at least 5 characters');
+                return;
+            }
+
+            showDebug('\n✅ Validation passed');
+
+            // Prepare data
+            const data = {
+                date: date,
+                arrival: arrival ? arrival + ':00' : null,
+                exit: exit ? exit + ':00' : null,
+                reason: reason
+            };
+
+            showDebug('\nPREPARED DATA:');
+            showDebug(JSON.stringify(data, null, 2));
+
+            const jsonData = JSON.stringify(data);
+            showDebug('\nJSON STRING:');
+            showDebug(jsonData);
+            showDebug(`Length: ${jsonData.length} chars`);
+
+            // Check Telegram API
+            showDebug('\nTELEGRAM API CHECK:');
+            showDebug(`WebApp available: ${typeof tg !== 'undefined'}`);
+            showDebug(`sendData available: ${typeof tg.sendData === 'function'}`);
+
+            // Send data
+            try {
+                showDebug('\nCALLING tg.sendData()...');
+                tg.sendData(jsonData);
+                showDebug('✅ tg.sendData() CALLED SUCCESSFULLY!');
+                showDebug('Data sent to bot');
+                showDebug('='.repeat(60));
+
+                // Show success
+                setTimeout(() => {
+                    formContainer.style.display = 'none';
+                    successDiv.classList.add('show');
+                    tg.MainButton.hide();
+
+                    // Close after 2 seconds
+                    setTimeout(() => {
+                        showDebug('\nClosing web app...');
+                        tg.close();
+                    }, 2000);
+                }, 500);
+
+            } catch (error) {
+                showDebug('\n❌ ERROR CALLING tg.sendData():');
+                showDebug(`Error: ${error.message}`);
+                showDebug(`Stack: ${error.stack}`);
+                alert('Error: ' + error.message);
+            }
+        }
+
+        // Log when form values change
+        dateInput.addEventListener('change', () => {
+            console.log('Date changed:', dateInput.value);
+        });
+        arrivalInput.addEventListener('change', () => {
+            console.log('Arrival changed:', arrivalInput.value);
+        });
+        exitInput.addEventListener('change', () => {
+            console.log('Exit changed:', exitInput.value);
+        });
+        reasonInput.addEventListener('input', () => {
+            console.log('Reason changed:', reasonInput.value);
+        });
+
+        console.log('Web app ready and waiting for user input...');
+    </script>
+</body>
+</html>

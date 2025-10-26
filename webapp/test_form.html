@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Form - Debug Mode</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        #output {
+            margin-top: 20px;
+            padding: 15px;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            white-space: pre-wrap;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .success {
+            color: green;
+        }
+        .error {
+            color: red;
+        }
+    </style>
+</head>
+<body>
+    <h1>Test Form - Debug Mode</h1>
+    <p>This form shows exactly what data would be sent to the bot.</p>
+
+    <form id="testForm">
+        <div class="form-group">
+            <label>Date:</label>
+            <input type="date" id="date" required>
+        </div>
+
+        <div class="form-group">
+            <label>Arrival Time (optional):</label>
+            <input type="time" id="arrival">
+        </div>
+
+        <div class="form-group">
+            <label>Exit Time (optional):</label>
+            <input type="time" id="exit">
+        </div>
+
+        <div class="form-group">
+            <label>Reason:</label>
+            <textarea id="reason" required minlength="5" rows="3"></textarea>
+        </div>
+
+        <button type="submit">Test Submit</button>
+    </form>
+
+    <div id="output"></div>
+
+    <script>
+        const form = document.getElementById('testForm');
+        const output = document.getElementById('output');
+        const dateInput = document.getElementById('date');
+        const arrivalInput = document.getElementById('arrival');
+        const exitInput = document.getElementById('exit');
+        const reasonInput = document.getElementById('reason');
+
+        // Set default date to today
+        const today = new Date().toISOString().split('T')[0];
+        dateInput.value = today;
+        dateInput.max = today;
+
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            output.innerHTML = '';
+            
+            // Log everything
+            let log = '='.repeat(60) + '\n';
+            log += 'FORM SUBMISSION TEST\n';
+            log += '='.repeat(60) + '\n\n';
+            
+            log += 'RAW FORM VALUES:\n';
+            log += '-'.repeat(60) + '\n';
+            log += `Date input: "${dateInput.value}"\n`;
+            log += `Arrival input: "${arrivalInput.value}"\n`;
+            log += `Exit input: "${exitInput.value}"\n`;
+            log += `Reason input: "${reasonInput.value}"\n`;
+            log += `Reason trimmed: "${reasonInput.value.trim()}"\n\n`;
+            
+            // Prepare data (same as web app)
+            const data = {
+                date: dateInput.value,
+                arrival: arrivalInput.value ? arrivalInput.value + ':00' : null,
+                exit: exitInput.value ? exitInput.value + ':00' : null,
+                reason: reasonInput.value.trim()
+            };
+            
+            log += 'PREPARED DATA OBJECT:\n';
+            log += '-'.repeat(60) + '\n';
+            log += `data.date: "${data.date}"\n`;
+            log += `data.arrival: ${data.arrival}\n`;
+            log += `data.exit: ${data.exit}\n`;
+            log += `data.reason: "${data.reason}"\n\n`;
+            
+            log += 'FULL DATA OBJECT:\n';
+            log += '-'.repeat(60) + '\n';
+            log += JSON.stringify(data, null, 2) + '\n\n';
+            
+            const jsonData = JSON.stringify(data);
+            log += 'JSON STRING (what would be sent to bot):\n';
+            log += '-'.repeat(60) + '\n';
+            log += jsonData + '\n\n';
+            
+            log += 'JSON LENGTH: ' + jsonData.length + ' characters\n\n';
+            
+            // Validation
+            log += 'VALIDATION:\n';
+            log += '-'.repeat(60) + '\n';
+            log += `Date provided: ${data.date ? '✅ YES' : '❌ NO'}\n`;
+            log += `At least one time: ${(data.arrival || data.exit) ? '✅ YES' : '❌ NO'}\n`;
+            log += `Reason length: ${data.reason.length} chars ${data.reason.length >= 5 ? '✅ OK' : '❌ TOO SHORT'}\n\n`;
+            
+            log += '='.repeat(60) + '\n';
+            
+            if (data.date && (data.arrival || data.exit) && data.reason.length >= 5) {
+                log += '<span class="success">✅ ALL VALIDATIONS PASSED!</span>\n';
+                log += 'This data would be sent to the bot.\n';
+            } else {
+                log += '<span class="error">❌ VALIDATION FAILED!</span>\n';
+                log += 'This data would NOT be sent to the bot.\n';
+            }
+            
+            log += '='.repeat(60);
+            
+            output.innerHTML = log;
+            
+            // Also log to console
+            console.log('='.repeat(60));
+            console.log('TEST FORM SUBMISSION');
+            console.log('='.repeat(60));
+            console.log('Data object:', data);
+            console.log('JSON string:', jsonData);
+            console.log('='.repeat(60));
+        });
+    </script>
+</body>
+</html>

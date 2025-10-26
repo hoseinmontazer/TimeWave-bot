@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Request</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            background-size: 200% 200%;
+            animation: gradientShift 15s ease infinite, fadeIn 0.3s ease-in;
+            color: var(--tg-theme-text-color, #000000);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        @keyframes gradientShift {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        @keyframes shake {
+
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+
+            25% {
+                transform: translateX(-10px);
+            }
+
+            75% {
+                transform: translateX(10px);
+            }
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            animation: slideUp 0.4s ease-out;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            animation: slideUp 0.5s ease-out;
+        }
+
+        .header-icon {
+            font-size: 64px;
+            margin-bottom: 10px;
+            animation: float 3s ease-in-out infinite;
+            filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.2));
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0px);
+            }
+
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+
+        h1 {
+            font-size: 32px;
+            font-weight: 800;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, #ffffff 0%, #f0f0f0 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+            letter-spacing: -0.5px;
+        }
+
+        .subtitle {
+            font-size: 15px;
+            color: rgba(255, 255, 255, 0.9);
+            font-weight: 500;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+        }
+
+        .form-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            padding: 28px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.5);
+            animation: slideUp 0.6s ease-out;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+            animation: slideUp 0.7s ease-out;
+            animation-fill-mode: both;
+        }
+
+        .form-group:nth-child(1) {
+            animation-delay: 0.1s;
+        }
+
+        .form-group:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .form-group:nth-child(3) {
+            animation-delay: 0.3s;
+        }
+
+        .form-group:nth-child(4) {
+            animation-delay: 0.4s;
+        }
+
+        label {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            font-weight: 600;
+            font-size: 15px;
+            color: #2d3748;
+        }
+
+        label .icon {
+            font-size: 22px;
+            margin-right: 10px;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        input,
+        textarea {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid rgba(102, 126, 234, 0.2);
+            border-radius: 12px;
+            font-size: 16px;
+            background: rgba(255, 255, 255, 0.9);
+            color: #2d3748;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        input:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            background: #ffffff;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.15), 0 4px 12px rgba(102, 126, 234, 0.2);
+            transform: translateY(-2px) scale(1.01);
+        }
+
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+            font-family: inherit;
+        }
+
+        .hint {
+            font-size: 12px;
+            color: var(--tg-theme-hint-color, #999999);
+            margin-top: 6px;
+            display: flex;
+            align-items: center;
+        }
+
+        .hint::before {
+            content: "💡";
+            margin-right: 4px;
+        }
+
+        .error {
+            color: #ff3b30;
+            font-size: 13px;
+            margin-top: 6px;
+            display: none;
+            align-items: center;
+            animation: shake 0.3s ease;
+        }
+
+        .error::before {
+            content: "⚠️";
+            margin-right: 4px;
+        }
+
+        .error.show {
+            display: flex;
+        }
+
+        .success {
+            background: linear-gradient(135deg, #34c759 0%, #30d158 100%);
+            color: white;
+            padding: 28px;
+            border-radius: 20px;
+            text-align: center;
+            display: none;
+            animation: slideUp 0.4s ease-out;
+            box-shadow: 0 12px 40px rgba(52, 199, 89, 0.4);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .success::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.3) 0%, transparent 70%);
+            animation: sparkle 2s ease-in-out infinite;
+        }
+
+        @keyframes sparkle {
+
+            0%,
+            100% {
+                transform: translate(0, 0) scale(1);
+                opacity: 0;
+            }
+
+            50% {
+                transform: translate(10%, 10%) scale(1.5);
+                opacity: 1;
+            }
+        }
+
+        .success.show {
+            display: block;
+        }
+
+        .success-icon {
+            font-size: 80px;
+            margin-bottom: 12px;
+            animation: successBounce 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            position: relative;
+            z-index: 1;
+        }
+
+        @keyframes successBounce {
+            0% {
+                transform: scale(0) rotate(-180deg);
+            }
+
+            50% {
+                transform: scale(1.2) rotate(10deg);
+            }
+
+            100% {
+                transform: scale(1) rotate(0deg);
+            }
+        }
+
+        .success-text {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            position: relative;
+            z-index: 1;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .success-subtext {
+            font-size: 15px;
+            opacity: 0.95;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Input icons */
+        .input-wrapper::before {
+            position: absolute;
+            right: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 18px;
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        .date-input::before {
+            content: "📅";
+        }
+
+        .time-input::before {
+            content: "🕐";
+        }
+
+        /* Loading state */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 3px solid rgba(51, 144, 236, 0.2);
+            border-top: 3px solid var(--tg-theme-button-color, #3390ec);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 12px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Progress indicator */
+        .progress-bar {
+            height: 4px;
+            background: var(--tg-theme-secondary-bg-color, #e8ecf1);
+            border-radius: 2px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            background-size: 200% 100%;
+            animation: progressShimmer 2s ease infinite;
+            width: 0%;
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 2px;
+            box-shadow: 0 0 10px rgba(102, 126, 234, 0.5);
+        }
+
+        @keyframes progressShimmer {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            body {
+                padding: 16px;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+
+            .form-card {
+                padding: 20px;
+            }
+        }
+
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            .form-card {
+                box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            }
+        }
+
+        /* Validation states */
+        input.valid,
+        textarea.valid {
+            border-color: #34c759;
+        }
+
+        input.invalid,
+        textarea.invalid {
+            border-color: #ff3b30;
+        }
+
+        /* Character counter */
+        .char-counter {
+            font-size: 12px;
+            color: var(--tg-theme-hint-color, #999999);
+            text-align: right;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="header-icon">📝</div>
+            <h1>Attendance Request</h1>
+            <p class="subtitle">Fill in the details below</p>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <div class="form-card">
+            <form id="requestForm">
+                <div class="form-group">
+                    <label>
+                        <span class="icon">📅</span>
+                        Date
+                    </label>
+                    <div class="input-wrapper date-input">
+                        <input type="date" id="date" name="date" required>
+                    </div>
+                    <div class="hint">Select the date for this request</div>
+                    <div class="error" id="dateError"></div>
+                </div>
+
+                <div class="form-group">
+                    <label>
+                        <span class="icon">🟢</span>
+                        Arrival Time (Optional)
+                    </label>
+                    <div class="input-wrapper time-input">
+                        <input type="time" id="arrival" name="arrival">
+                    </div>
+                    <div class="hint">Leave empty if not requesting arrival time change</div>
+                    <div class="error" id="arrivalError"></div>
+                </div>
+
+                <div class="form-group">
+                    <label>
+                        <span class="icon">🔴</span>
+                        Exit Time (Optional)
+                    </label>
+                    <div class="input-wrapper time-input">
+                        <input type="time" id="exit" name="exit">
+                    </div>
+                    <div class="hint">Leave empty if not requesting exit time change</div>
+                    <div class="error" id="exitError"></div>
+                </div>
+
+                <div class="form-group">
+                    <label>
+                        <span class="icon">💬</span>
+                        Reason
+                    </label>
+                    <div class="input-wrapper">
+                        <textarea id="reason" name="reason" required placeholder="Why do you need this request?"
+                            maxlength="500"></textarea>
+                    </div>
+                    <div class="char-counter">
+                        <span id="charCount">0</span> / 500
+                    </div>
+                    <div class="hint">Provide a clear reason (minimum 5 characters)</div>
+                    <div class="error" id="reasonError"></div>
+                </div>
+            </form>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Submitting your request...</p>
+            <div id="debugInfo"
+                style="margin-top: 20px; font-size: 12px; text-align: left; background: rgba(0,0,0,0.1); padding: 10px; border-radius: 8px; display: none;">
+            </div>
+        </div>
+
+        <div class="success" id="successMessage">
+            <div class="success-icon">✅</div>
+            <div class="success-text">Request Submitted!</div>
+            <div class="success-subtext">Your request has been sent for approval</div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Telegram Web App
+        let tg = window.Telegram.WebApp;
+        console.log('Telegram Web App initialized:', tg);
+        console.log('Web App version:', tg.version);
+        console.log('Platform:', tg.platform);
+
+        tg.expand();
+        tg.enableClosingConfirmation();
+
+        // Ready event
+        tg.ready();
+        console.log('Web App ready');
+
+        // Get form elements
+        const form = document.getElementById('requestForm');
+        const dateInput = document.getElementById('date');
+        const arrivalInput = document.getElementById('arrival');
+        const exitInput = document.getElementById('exit');
+        const reasonInput = document.getElementById('reason');
+        const charCount = document.getElementById('charCount');
+        const progressFill = document.getElementById('progressFill');
+
+        // Set default date to today
+        const today = new Date().toISOString().split('T')[0];
+        dateInput.value = today;
+        dateInput.max = today;
+
+        // Character counter
+        reasonInput.addEventListener('input', function () {
+            charCount.textContent = this.value.length;
+            updateProgress();
+        });
+
+        // Progress calculation
+        function updateProgress() {
+            let progress = 0;
+            if (dateInput.value) progress += 33;
+            if (arrivalInput.value || exitInput.value) progress += 33;
+            if (reasonInput.value.length >= 5) progress += 34;
+
+            progressFill.style.width = progress + '%';
+        }
+
+        // Validation functions
+        function validateDate() {
+            const date = dateInput.value;
+            if (!date) {
+                showError('dateError', 'Date is required');
+                dateInput.classList.add('invalid');
+                dateInput.classList.remove('valid');
+                return false;
+            }
+            if (new Date(date) > new Date()) {
+                showError('dateError', 'Cannot select future date');
+                dateInput.classList.add('invalid');
+                dateInput.classList.remove('valid');
+                return false;
+            }
+            hideError('dateError');
+            dateInput.classList.add('valid');
+            dateInput.classList.remove('invalid');
+            return true;
+        }
+
+        function validateArrival() {
+            const arrival = arrivalInput.value;
+
+            // Arrival is optional, but if provided, validate it
+            if (arrival) {
+                hideError('arrivalError');
+                arrivalInput.classList.add('valid');
+                arrivalInput.classList.remove('invalid');
+            } else {
+                hideError('arrivalError');
+                arrivalInput.classList.remove('valid');
+                arrivalInput.classList.remove('invalid');
+            }
+            return true;
+        }
+
+        function validateExit() {
+            const exit = exitInput.value;
+            const arrival = arrivalInput.value;
+
+            // Exit is optional, but if both provided, validate order
+            if (exit) {
+                if (arrival && exit <= arrival) {
+                    showError('exitError', 'Exit time must be after arrival time');
+                    exitInput.classList.add('invalid');
+                    exitInput.classList.remove('valid');
+                    return false;
+                }
+                hideError('exitError');
+                exitInput.classList.add('valid');
+                exitInput.classList.remove('invalid');
+            } else {
+                hideError('exitError');
+                exitInput.classList.remove('valid');
+                exitInput.classList.remove('invalid');
+            }
+            return true;
+        }
+
+        function validateReason() {
+            const reason = reasonInput.value.trim();
+            if (!reason) {
+                showError('reasonError', 'Reason is required');
+                reasonInput.classList.add('invalid');
+                reasonInput.classList.remove('valid');
+                return false;
+            }
+            if (reason.length < 5) {
+                showError('reasonError', 'Reason must be at least 5 characters');
+                reasonInput.classList.add('invalid');
+                reasonInput.classList.remove('valid');
+                return false;
+            }
+            hideError('reasonError');
+            reasonInput.classList.add('valid');
+            reasonInput.classList.remove('invalid');
+            return true;
+        }
+
+        function showError(id, message) {
+            const errorEl = document.getElementById(id);
+            errorEl.textContent = message;
+            errorEl.classList.add('show');
+        }
+
+        function hideError(id) {
+            const errorEl = document.getElementById(id);
+            errorEl.classList.remove('show');
+        }
+
+        function validateForm() {
+            const isDateValid = validateDate();
+            const isArrivalValid = validateArrival();
+            const isExitValid = validateExit();
+            const isReasonValid = validateReason();
+
+            // At least one time (arrival or exit) must be provided
+            if (!arrivalInput.value && !exitInput.value) {
+                showError('arrivalError', 'Provide at least arrival or exit time');
+                showError('exitError', 'Provide at least arrival or exit time');
+                return false;
+            }
+
+            return isDateValid && isArrivalValid && isExitValid && isReasonValid;
+        }
+
+        // Real-time validation
+        dateInput.addEventListener('change', () => {
+            validateDate();
+            updateProgress();
+        });
+
+        arrivalInput.addEventListener('change', () => {
+            validateArrival();
+            validateExit(); // Re-validate exit when arrival changes
+            updateProgress();
+        });
+
+        exitInput.addEventListener('change', () => {
+            validateExit();
+            updateProgress();
+        });
+
+        reasonInput.addEventListener('input', () => {
+            if (reasonInput.value.length >= 5) {
+                validateReason();
+            }
+        });
+
+        reasonInput.addEventListener('blur', validateReason);
+
+        // Main button
+        tg.MainButton.setText('Submit Request');
+        tg.MainButton.color = '#34c759';
+        tg.MainButton.show();
+        tg.MainButton.enable();
+
+        // Handle submission
+        tg.MainButton.onClick(function () {
+            console.log('='.repeat(60));
+            console.log('MAIN BUTTON CLICKED');
+            console.log('='.repeat(60));
+
+            console.log('Form validation starting...');
+            const isValid = validateForm();
+            console.log('Form valid:', isValid);
+
+            if (isValid) {
+                console.log('Form is valid, proceeding...');
+
+                // Show loading
+                document.querySelector('.form-card').style.display = 'none';
+                document.getElementById('loading').classList.add('show');
+                tg.MainButton.showProgress();
+
+                // Log raw form values
+                console.log('='.repeat(60));
+                console.log('RAW FORM VALUES:');
+                console.log('='.repeat(60));
+                console.log('Date input value:', dateInput.value);
+                console.log('Arrival input value:', arrivalInput.value);
+                console.log('Exit input value:', exitInput.value);
+                console.log('Reason input value:', reasonInput.value);
+                console.log('Reason trimmed:', reasonInput.value.trim());
+                console.log('='.repeat(60));
+
+                // Prepare data
+                const data = {
+                    date: dateInput.value,
+                    arrival: arrivalInput.value ? arrivalInput.value + ':00' : null,
+                    exit: exitInput.value ? exitInput.value + ':00' : null,
+                    reason: reasonInput.value.trim()
+                };
+
+                console.log('='.repeat(60));
+                console.log('PREPARED DATA OBJECT:');
+                console.log('='.repeat(60));
+                console.log('data.date:', data.date);
+                console.log('data.arrival:', data.arrival);
+                console.log('data.exit:', data.exit);
+                console.log('data.reason:', data.reason);
+                console.log('Full data object:', data);
+                console.log('='.repeat(60));
+
+                // Send data
+                console.log('='.repeat(60));
+                console.log('SENDING DATA TO BOT');
+                console.log('='.repeat(60));
+                console.log('Data object:', data);
+
+                const jsonData = JSON.stringify(data);
+                console.log('JSON string:', jsonData);
+                console.log('JSON length:', jsonData.length);
+                console.log('Telegram WebApp available:', typeof tg !== 'undefined');
+                console.log('sendData available:', typeof tg.sendData === 'function');
+                console.log('tg object:', tg);
+                console.log('='.repeat(60));
+
+                // Show debug info in the UI
+                const debugInfo = document.getElementById('debugInfo');
+                debugInfo.style.display = 'block';
+                debugInfo.innerHTML = `
+                    <strong>Debug Info:</strong><br>
+                    Date: ${data.date}<br>
+                    Arrival: ${data.arrival || 'null'}<br>
+                    Exit: ${data.exit || 'null'}<br>
+                    Reason: ${data.reason}<br>
+                    <br>
+                    JSON: ${jsonData}<br>
+                    <br>
+                    Telegram WebApp: ${typeof tg !== 'undefined' ? 'Available' : 'NOT Available'}<br>
+                    sendData function: ${typeof tg.sendData === 'function' ? 'Available' : 'NOT Available'}
+                `;
+
+                try {
+                    console.log('About to call tg.sendData()...');
+                    console.log('Argument:', jsonData);
+
+                    tg.sendData(jsonData);
+
+                    console.log('✅ tg.sendData() called successfully!');
+                    console.log('Data sent:', jsonData);
+
+                    debugInfo.innerHTML += '<br><br><strong style="color: green;">✅ tg.sendData() called!</strong>';
+
+                    // Show success message
+                    setTimeout(() => {
+                        console.log('Showing success message...');
+                        document.getElementById('loading').classList.remove('show');
+                        document.getElementById('successMessage').classList.add('show');
+                        tg.MainButton.hideProgress();
+                        tg.MainButton.hide();
+
+                        // Haptic feedback
+                        tg.HapticFeedback.notificationOccurred('success');
+
+                        // Close after delay (bot will handle the data)
+                        console.log('Will close in 2 seconds...');
+                        setTimeout(() => {
+                            console.log('Closing web app...');
+                            tg.close();
+                        }, 2000);
+                    }, 300);
+                } catch (error) {
+                    console.error('❌ ERROR:', error);
+                    console.error('Error message:', error.message);
+                    document.getElementById('loading').classList.remove('show');
+                    document.querySelector('.form-card').style.display = 'block';
+                    tg.MainButton.hideProgress();
+                    alert('Error sending data: ' + error.message);
+                }
+            } else {
+                tg.HapticFeedback.notificationOccurred('error');
+            }
+        });
+
+        // Back button
+        tg.BackButton.show();
+        tg.BackButton.onClick(function () {
+            tg.close();
+        });
+
+        // Initial progress
+        updateProgress();
+    </script>
+</body>
+
+</html>
